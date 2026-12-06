@@ -1,0 +1,127 @@
+name: Bug report
+description: Something does not work, or does not look right
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before you open an issue, **reload the dashboard with a forced refresh** (Ctrl+Shift+R, or Cmd+Shift+R). The browser can keep an old copy of the cards after an update or a restart, and that causes most blank or broken cards.
+
+        A question or an idea? Use [Discussions](https://github.com/Simardd77/pwhl-ha/discussions) instead.
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is affected?
+      options:
+        - A dashboard card
+        - A sensor or its attributes
+        - Events (goals, penalties, game start or end)
+        - Live score, period or clock
+        - Schedule or standings
+        - Installation or setup
+        - Documentation or translation
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe what you see.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      description: The steps, or when it happens (for example "during the second period").
+    validations:
+      required: false
+  - type: input
+    id: ha-version
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: input
+    id: integration-version
+    attributes:
+      label: Integration version
+      description: Shown on the integration page, or in the release you installed.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed with
+      options:
+        - Marketplace
+        - HACS
+        - Manual copy
+    validations:
+      required: false
+  - type: dropdown
+    id: language
+    attributes:
+      label: Home Assistant language
+      options:
+        - English
+        - Français
+        - Other
+    validations:
+      required: false
+  - type: textarea
+    id: card
+    attributes:
+      label: If it is about a card
+      description: |
+        The card type, the width of the card (or of your screen), the theme (light or dark) and the browser. Most display problems depend on these.
+      placeholder: |
+        Card: pwhl-game-card
+        Width: about 650 px
+        Theme: dark
+        Browser: Safari on iPhone
+    validations:
+      required: false
+  - type: input
+    id: game
+    attributes:
+      label: If it is about a game
+      description: The date and the teams, so that the data can be looked up.
+      placeholder: "December 5, 2026, Montréal Victoire against Hamilton Havoc"
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag and drop images here. For a card, a screenshot says more than words.
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: |
+        Turn on **Enable debug logging** on the integration page (Settings → Devices & services → PWHL / LPHF), reproduce the problem, then download the log from the same place and paste the relevant lines.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I reloaded the page with a forced refresh
+          required: true
+        - label: I looked for an existing issue about this
+          required: true

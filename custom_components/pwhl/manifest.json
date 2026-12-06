@@ -1,0 +1,14 @@
+{
+  "domain": "pwhl",
+  "name": "PWHL / LPHF",
+  "categories": ["media_entertainment"],
+  "codeowners": ["@Simardd77"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend"],
+  "documentation": "https://github.com/Simardd77/pwhl-ha",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Simardd77/pwhl-ha/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

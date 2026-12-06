@@ -1,0 +1,151 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PWHL / LPHF",
+        "description": "Choose the team to follow. Add the integration again to follow another team.",
+        "data": {
+          "team_id": "Team"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This team is already configured.",
+      "cannot_connect": "Unable to reach the PWHL data feed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PWHL options",
+        "data": {
+          "live_interval": "Live refresh interval (seconds)"
+        },
+        "data_description": {
+          "live_interval": "Used only while a game is in progress."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_game": {
+        "name": "Next game"
+      },
+      "next_opponent": {
+        "name": "Next opponent"
+      },
+      "last_game": {
+        "name": "Last game"
+      },
+      "league_rank": {
+        "name": "League rank"
+      },
+      "points": {
+        "name": "Points"
+      },
+      "games_played": {
+        "name": "Games played"
+      },
+      "wins": {
+        "name": "Wins"
+      },
+      "losses": {
+        "name": "Regulation losses"
+      },
+      "goals_for": {
+        "name": "Goals for"
+      },
+      "goals_against": {
+        "name": "Goals against"
+      },
+      "streak": {
+        "name": "Streak"
+      },
+      "standings": {
+        "name": "Standings (teams)"
+      },
+      "top_scorer": {
+        "name": "Top scorer"
+      },
+      "top_goalie": {
+        "name": "Top goalie"
+      },
+      "roster": {
+        "name": "Roster"
+      },
+      "game": {
+        "name": "Game",
+        "state": {
+          "pre": "Upcoming",
+          "in": "In progress",
+          "post": "Final",
+          "not_found": "No game"
+        }
+      },
+      "schedule_list": {
+        "name": "Schedule list"
+      },
+      "league_schedule_list": {
+        "name": "League schedule list"
+      },
+      "league_skaters": {
+        "name": "League skater stats"
+      },
+      "league_goalies": {
+        "name": "League goalie stats"
+      },
+      "live_status": {
+        "name": "Live game status"
+      },
+      "live_team_score": {
+        "name": "Live team score"
+      },
+      "live_opponent_score": {
+        "name": "Live opponent score"
+      },
+      "live_period": {
+        "name": "Live period"
+      },
+      "live_clock": {
+        "name": "Live clock"
+      },
+      "live_team_shots": {
+        "name": "Live team shots"
+      },
+      "live_opponent_shots": {
+        "name": "Live opponent shots"
+      }
+    },
+    "binary_sensor": {
+      "game_in_progress": {
+        "name": "Game in progress"
+      },
+      "next_game_home": {
+        "name": "Next game at home"
+      }
+    },
+    "calendar": {
+      "schedule": {
+        "name": "Schedule"
+      }
+    },
+    "event": {
+      "game_events": {
+        "name": "Game events",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "team_goal": "Team goal",
+              "opponent_goal": "Opponent goal",
+              "team_penalty": "Team penalty",
+              "opponent_penalty": "Opponent penalty",
+              "game_start": "Game start",
+              "game_end": "Game end"
+            }
+          }
+        }
+      }
+    }
+  }
+}

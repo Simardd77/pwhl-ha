@@ -1,0 +1,151 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PWHL / LPHF",
+        "description": "Choisissez l'équipe à suivre. Ajoutez l'intégration à nouveau pour suivre une autre équipe.",
+        "data": {
+          "team_id": "Équipe"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Cette équipe est déjà configurée.",
+      "cannot_connect": "Impossible de joindre le service de données de la LPHF."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options LPHF",
+        "data": {
+          "live_interval": "Intervalle de rafraîchissement en direct (secondes)"
+        },
+        "data_description": {
+          "live_interval": "Utilisé seulement pendant un match."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_game": {
+        "name": "Prochain match"
+      },
+      "next_opponent": {
+        "name": "Prochain adversaire"
+      },
+      "last_game": {
+        "name": "Dernier match"
+      },
+      "league_rank": {
+        "name": "Rang dans la ligue"
+      },
+      "points": {
+        "name": "Points"
+      },
+      "games_played": {
+        "name": "Matchs joués"
+      },
+      "wins": {
+        "name": "Victoires"
+      },
+      "losses": {
+        "name": "Défaites en temps réglementaire"
+      },
+      "goals_for": {
+        "name": "Buts pour"
+      },
+      "goals_against": {
+        "name": "Buts contre"
+      },
+      "streak": {
+        "name": "Séquence"
+      },
+      "standings": {
+        "name": "Classement (équipes)"
+      },
+      "top_scorer": {
+        "name": "Meilleure pointeuse"
+      },
+      "top_goalie": {
+        "name": "Meilleure gardienne"
+      },
+      "roster": {
+        "name": "Effectif"
+      },
+      "game": {
+        "name": "Match",
+        "state": {
+          "pre": "À venir",
+          "in": "En cours",
+          "post": "Terminé",
+          "not_found": "Aucun match"
+        }
+      },
+      "schedule_list": {
+        "name": "Liste des matchs"
+      },
+      "league_schedule_list": {
+        "name": "Calendrier de la ligue (liste)"
+      },
+      "league_skaters": {
+        "name": "Statistiques des patineuses (ligue)"
+      },
+      "league_goalies": {
+        "name": "Statistiques des gardiennes (ligue)"
+      },
+      "live_status": {
+        "name": "Statut du match en direct"
+      },
+      "live_team_score": {
+        "name": "Pointage de l'équipe (direct)"
+      },
+      "live_opponent_score": {
+        "name": "Pointage de l'adversaire (direct)"
+      },
+      "live_period": {
+        "name": "Période (direct)"
+      },
+      "live_clock": {
+        "name": "Chronomètre (direct)"
+      },
+      "live_team_shots": {
+        "name": "Tirs de l'équipe (direct)"
+      },
+      "live_opponent_shots": {
+        "name": "Tirs de l'adversaire (direct)"
+      }
+    },
+    "binary_sensor": {
+      "game_in_progress": {
+        "name": "Match en cours"
+      },
+      "next_game_home": {
+        "name": "Prochain match à domicile"
+      }
+    },
+    "calendar": {
+      "schedule": {
+        "name": "Calendrier"
+      }
+    },
+    "event": {
+      "game_events": {
+        "name": "Événements du match",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "team_goal": "But de l'équipe",
+              "opponent_goal": "But de l'adversaire",
+              "team_penalty": "Pénalité de l'équipe",
+              "opponent_penalty": "Pénalité de l'adversaire",
+              "game_start": "Début du match",
+              "game_end": "Fin du match"
+            }
+          }
+        }
+      }
+    }
+  }
+}
