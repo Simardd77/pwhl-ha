@@ -1,0 +1,263 @@
+name: CI
+
+# Validation and publishing live in the same file on purpose: "needs" does not
+# cross workflow files. When they were separate, a release could be published
+# right after the tests had failed.
+#
+# One long-lived branch, main. Working branches start from it and come back by
+# pull request. The name of a branch (feat/, fix/, docs/...) labels the change,
+# it never publishes anything.
+#
+#   pull request to main     -> validation only
+#   push to main (a merge)   -> validation, then the stable release
+#                               "<manifest>" if its tag does not exist yet
+#   manual run (main)        -> same, and fails if the tag already exists
+#
+# Only stable releases are published: no prerelease, no beta. A merge
+# publishes only when it raises "version": while the tag of the manifest
+# version exists, the release job does nothing.
+#
+# The release is published once the validation, the HACS check and Hassfest
+# have passed. A manual run (Actions tab > CI > Run workflow, branch main)
+# does the same on demand.
+#
+# --- When to raise "version" ------------------------------------------------
+#
+# In the pull request that makes the change worth releasing (or in a dedicated
+# one): its merge publishes that version. The version is X.Y.Z. If the tag of
+# that version already exists, a merge publishes nothing and a manual run fails
+# and says so, so a version is never published twice.
+#
+# The version also lives in const.py (VERSION, used in the URL that loads the
+# cards). Raise both: tests/test_consistency.py fails if they differ.
+#
+# Commit subjects starting with feat, fix, docs, ci, chore, refactor, style,
+# perf or test are sorted into sections of the release notes. The emoji of the
+# section headings are added here: do not write one in a commit message, the
+# line is classified by its first characters.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# One run at a time per branch. Cancelling in flight is off: interrupting a
+# publication halfway would leave a tag without a release.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Lint with flake8
+        run: |
+          flake8 custom_components/ tests/ --count --select=E9,F63,F7,F82 --show-source --statistics
+      - name: Check code formatting
+        run: |
+          black --check custom_components/ tests/
+      - name: Check the card files
+        # The cards are plain ES modules with no build step: a syntax error in
+        # one of them would only show up in the browser.
+        run: |
+          set -euo pipefail
+          for f in $(find custom_components/pwhl/www -name '*.js'); do
+            node --check --input-type=module < "$f" || { echo "::error file=$f::JavaScript syntax error"; exit 1; }
+          done
+      - name: Run tests
+        run: |
+          pytest tests/ -v
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+
+  hacs:
+    name: HACS Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: integration
+
+  hassfest:
+    name: Hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Hassfest validation
+        uses: home-assistant/actions/hassfest@master
+
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    # Publishing waits for the three checks. That is the whole point of having
+    # everything in this file.
+    needs: [validate, hacs, hassfest]
+    # A pull request never publishes. A push to main (a merge) or a manual run
+    # does, unless the tag of the manifest version already exists.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    # One publication at a time: two close runs would read the same tags.
+    concurrency:
+      group: ci-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Determine version
+        id: version
+        run: |
+          set -euo pipefail
+          MANIFEST="custom_components/pwhl/manifest.json"
+          VERSION=$(python3 -c \
+            "import json; print(json.load(open('${MANIFEST}'))['version'])")
+          if ! printf '%s' "${VERSION}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::The manifest version must be X.Y.Z, read: ${VERSION}"
+            exit 1
+          fi
+          if [[ "${GITHUB_REF}" != refs/heads/main ]]; then
+            echo "::error::The release runs from main, not from ${GITHUB_REF}."
+            exit 1
+          fi
+          TAG="v${VERSION}"
+          # An existing tag means the manifest was not raised: publishing the
+          # same version a second time would silently overwrite the first.
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            if [[ "${GITHUB_EVENT_NAME}" == push ]]; then
+              echo "::notice::The tag ${TAG} already exists: nothing to publish."
+              echo "SKIP=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::The tag ${TAG} already exists. Raise \"version\"" \
+                 "in ${MANIFEST} and in custom_components/pwhl/const.py before" \
+                 "running the release."
+            exit 1
+          fi
+          PREV=$(git tag --list 'v*' --sort=-version:refname | head -1 || true)
+          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "TAG_NAME=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "PREV_TAG=${PREV}" >> "$GITHUB_OUTPUT"
+          echo "Version to publish: ${VERSION} (previous: ${PREV:-none})"
+      - name: Build release archives
+        if: steps.version.outputs.SKIP != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          # Archive for HACS and the Marketplace. Its name is fixed, because it
+          # comes from the "filename" key of hacs.json and cannot carry the
+          # version. Its content is the integration folder, at the root of the
+          # archive: HACS extracts it straight into
+          # config/custom_components/<domain>/, without removing a prefix.
+          ( cd custom_components/pwhl \
+            && zip -r "${GITHUB_WORKSPACE}/dist/pwhl.zip" . \
+                 -x '*__pycache__*' -x '*.pyc' )
+          # Archive for a manual installation, with the full tree to copy into
+          # the configuration.
+          zip -r "dist/pwhl-ha-${VERSION}.zip" \
+            custom_components/ \
+            hacs.json \
+            README.md \
+            README.fr.md \
+            LICENSE \
+            -x '*__pycache__*' -x '*.pyc'
+          echo "Content of the HACS archive:"
+          unzip -l dist/pwhl.zip | head -30
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+      - name: Generate changelog
+        id: changelog
+        if: steps.version.outputs.SKIP != 'true'
+        run: |
+          set -euo pipefail
+          if [[ -z "${PREV_TAG}" ]]; then
+            COMMITS=$(git log --pretty=format:"%s" | head -30)
+          else
+            COMMITS=$(git log "${PREV_TAG}..HEAD" --pretty=format:"%s")
+          fi
+          FEATS="" FIXES="" CI="" DOCS="" CHORES="" OTHER=""
+          while IFS= read -r line; do
+            [[ -z "${line}" ]] && continue
+            # Noise left out of the public changelog: the merge commits GitHub
+            # generates ("Merge pull request #N ...") and the version bump,
+            # which is release plumbing of no interest to the user.
+            case "${line}" in
+              "Merge pull request "*|"Merge branch "*) continue ;;
+              chore:*bump*|chore:*version*) continue ;;
+            esac
+            case "${line}" in
+              feat*) FEATS="${FEATS}- ${line}\n" ;;
+              fix*)  FIXES="${FIXES}- ${line}\n" ;;
+              ci*)   CI="${CI}- ${line}\n" ;;
+              docs*) DOCS="${DOCS}- ${line}\n" ;;
+              chore*|refactor*|style*|perf*|test*) CHORES="${CHORES}- ${line}\n" ;;
+              *)     OTHER="${OTHER}- ${line}\n" ;;
+            esac
+          done <<< "${COMMITS}"
+          LOG=""
+          [[ -n "${FEATS}" ]]  && LOG="${LOG}## 🚀 New features\n${FEATS}\n"
+          [[ -n "${FIXES}" ]]  && LOG="${LOG}## 🐛 Fixes\n${FIXES}\n"
+          [[ -n "${DOCS}" ]]   && LOG="${LOG}## 📝 Documentation\n${DOCS}\n"
+          [[ -n "${CI}" ]]     && LOG="${LOG}## 📦 Continuous integration\n${CI}\n"
+          [[ -n "${CHORES}" ]] && LOG="${LOG}## 🧹 Maintenance\n${CHORES}\n"
+          [[ -n "${OTHER}" ]]  && LOG="${LOG}## 📌 Other\n${OTHER}\n"
+          {
+            echo "CHANGELOG<<CHANGELOG_EOF"
+            echo -e "${LOG}"
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+          # Comparison link: the real range, not a truncated URL.
+          if [[ -z "${PREV_TAG}" ]]; then
+            echo "COMPARE_URL=${SERVER}/${REPO}/commits/${TAG_NAME}" \
+              >> "$GITHUB_OUTPUT"
+          else
+            echo "COMPARE_URL=${SERVER}/${REPO}/compare/${PREV_TAG}...${TAG_NAME}" \
+              >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          PREV_TAG: ${{ steps.version.outputs.PREV_TAG }}
+          TAG_NAME: ${{ steps.version.outputs.TAG_NAME }}
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+      - name: Create GitHub Release
+        if: steps.version.outputs.SKIP != 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.version.outputs.TAG_NAME }}
+          target_commitish: ${{ github.sha }}
+          name: "PWHL / LPHF ${{ steps.version.outputs.TAG_NAME }}"
+          body: |
+            ## Changes
+            ${{ steps.changelog.outputs.CHANGELOG }}
+            ## Installation
+            With the Home Assistant Marketplace (2026.11 or newer) or HACS,
+            there is nothing to download: they fetch `pwhl.zip` by themselves.
+
+            For a manual installation, take
+            `pwhl-ha-${{ steps.version.outputs.VERSION }}.zip` and copy its
+            `custom_components/` folder into your Home Assistant configuration.
+
+            *Installation : voir le [README en français](https://github.com/${{ github.repository }}/blob/HEAD/README.fr.md).*
+
+            **Full Changelog**: ${{ steps.changelog.outputs.COMPARE_URL }}
+          files: |
+            dist/pwhl.zip
+            dist/pwhl-ha-${{ steps.version.outputs.VERSION }}.zip
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,19 @@
+# Development and continuous integration dependencies.
+#
+# This file is not read by Home Assistant or HACS: the integration has no
+# runtime dependency (see "requirements" in manifest.json). It prepares a
+# development environment and is installed by the validation workflow.
+#
+#   pip install -r requirements.txt
+#   pytest tests/
+#
+# The tests load the pure parts of the code without Home Assistant, so pytest
+# is enough.
+pytest
+
+# Tools whose output can fail the CI are pinned: a new version of black or
+# flake8 can change its rules and break the build without a single line of the
+# project moving. Updating these versions is then an explicit choice, made in
+# a dedicated PR.
+black==26.10.1
+flake8==7.4.1
