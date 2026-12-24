@@ -17,3 +17,4 @@ pytest
 # a dedicated PR.
 black==26.10.1
 flake8==7.4.1
+actionlint-py==1.7.12.25
