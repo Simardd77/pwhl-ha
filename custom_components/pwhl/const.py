@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "pwhl"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 FRONTEND_URL = "/pwhl_static"
 
 # Public key embedded in the PWHL website (HockeyTech / LeagueStat feed).
