@@ -16,5 +16,5 @@ pytest
 # project moving. Updating these versions is then an explicit choice, made in
 # a dedicated PR.
 black==26.10.1
-flake8==7.4.1
+flake8==7.5.0
 actionlint-py==1.7.12.25
