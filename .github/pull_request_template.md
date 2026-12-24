@@ -45,8 +45,23 @@ issue if there is one.
 
 ## What it does
 
-- **Point 1:** …
-- **Point 2:** …
+<!-- Keep only the sections that apply. Emoji go here, not in commit
+     messages. -->
+
+### 🚀 New features
+- **Point:** …
+
+### 🐛 Fixes
+- **Point:** …
+
+### 📝 Documentation
+- **Point:** …
+
+### 📦 Continuous integration
+- **Point:** …
+
+### 🧹 Maintenance
+- **Point:** …
 
 ## Design
 
