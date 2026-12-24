@@ -24,6 +24,7 @@ Home Assistant integration that follows one team of the Professional Women's Hoc
 - [Configuration](#configuration)
 - [Entities](#entities)
 - [Cards](#cards)
+- [Add the calendar to iCloud or Google Calendar](#add-the-calendar-to-icloud-or-google-calendar)
 - [Automation example](#automation-example)
 - [Troubleshooting](#troubleshooting)
 - [Data source and limits](#data-source-and-limits)
@@ -37,7 +38,7 @@ Home Assistant integration that follows one team of the Professional Women's Hoc
 - **Live score, period, clock and shots**, refreshed every 15 seconds during a game and only then
 - **Events for automations**: team goal, opponent goal, penalties, game start and end
 - Standings, **team and league schedules**, roster, season statistics and league leaders
-- A calendar entity with the team's games
+- A **calendar** with the team's games, for the Home Assistant calendar card and for automations, and a **feed** to subscribe to from iCloud, Google Calendar or Outlook
 - **Ten dashboard cards**, loaded automatically, in English and French, that fit any width
 - One entry per team: follow as many teams as you like
 
@@ -281,6 +282,45 @@ limit: 5
 ```
 
 Categories: `points`, `goals`, `assists`, `plus_minus`, `penalty_minutes`, `shots`, `hits`, `power_play_goals`, `wins`, `shutouts`, `save_percentage`, `goals_against_average`. Other options: `limit` (5), `min_games` (1, for goalies), `highlight` (team code).
+
+## Add the calendar to iCloud or Google Calendar
+
+Home Assistant does not publish its calendars in a form that a calendar app can read. The integration therefore publishes its own **iCalendar feed**, which iCloud, Google Calendar and Outlook can subscribe to. There is nothing to turn on: a secret is created with each team, so the feed is available at once.
+
+### Find the address
+
+**Settings → Devices & services → PWHL / LPHF → Configure**. The screen shows the full address:
+
+```
+https://<your Home Assistant>/api/pwhl/ics/<id>/<secret>.ics
+```
+
+Copy it. It stays the same after an update, a restart or a change of settings.
+
+### Subscribe from an iPhone or an iPad
+
+1. Settings → **Apps** → Calendar → Accounts *(iOS 17 and earlier: Settings → Calendar → Accounts)*
+2. Add Account → **Other**
+3. **Add Subscribed Calendar**
+4. Paste the address
+
+To have the subscription on all your Apple devices instead of this phone only, add it from the Calendar app on macOS and choose the **iCloud** location.
+
+### Subscribe from Google Calendar or Outlook
+
+In Google Calendar: **Other calendars** → **+** → **From URL**. In Outlook: **Add calendar** → **Subscribe from web**. Google refreshes a subscribed calendar at its own pace, often only every several hours, so a new result can show up late.
+
+### Three points to know
+
+**The address must be reachable from the device.** With a local address, the calendar only synchronizes at home. To follow you everywhere, Home Assistant needs an external URL in Settings → System → Network: Nabu Casa Cloud, or an HTTPS reverse proxy.
+
+**This address works as a password.** The access is not authenticated, and it cannot be: a calendar app cannot present a Home Assistant token. Anyone who has the address can read the calendar, read-only. It holds public games and results, so the stake is small, but treat it as a secret. If you shared it by mistake, tick **Renew the secret** on the same screen: the existing subscriptions stop working at once, and you subscribe again with the new address.
+
+**The times are local.** They are written in the time zone of Home Assistant, with no zone and no "Z", so Apple Calendar shows them as they are, without a "GMT" line. A subscriber in another time zone sees the same time on their watch.
+
+### What the feed contains
+
+One event per game of the season, with the same titles as the Home Assistant calendar: `Team vs Opponent` at home and `Team @ Opponent` away, with the result once the game is final. The location is the arena and its city, and the description holds the notes of the game, when there are some. A game lasts 3 hours. The events are marked as free, so the games do not make you look busy.
 
 ## Automation example
 

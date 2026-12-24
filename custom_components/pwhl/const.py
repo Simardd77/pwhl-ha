@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "pwhl"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 FRONTEND_URL = "/pwhl_static"
 
 # Public key embedded in the PWHL website (HockeyTech / LeagueStat feed).
@@ -16,6 +16,10 @@ CONF_TEAM_NAME = "team_name"
 CONF_TEAM_CODE = "team_code"
 CONF_TEAM_LOGO = "team_logo"
 CONF_LIVE_INTERVAL = "live_interval"
+CONF_FEED_SECRET = "feed_secret"
+
+ICS_URL_PREFIX = f"/api/{DOMAIN}/ics"
+CONTENT_TYPE_ICS = "text/calendar"
 
 DEFAULT_LIVE_INTERVAL = 15  # seconds, while a game is in progress
 IDLE_INTERVAL = 60  # seconds, live coordinator when nothing is happening

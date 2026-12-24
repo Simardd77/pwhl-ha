@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.core import HomeAssistant
@@ -10,9 +10,9 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from . import PWHLConfigEntry
+from .const import CONF_TEAM_ID, CONF_TEAM_NAME
 from .entity import PWHLEntity
-
-GAME_LENGTH = timedelta(hours=3)
+from .helpers import calendar_events
 
 
 async def async_setup_entry(
@@ -26,27 +26,20 @@ class PWHLCalendar(PWHLEntity, CalendarEntity):
         super().__init__(coordinator, entry, "schedule")
 
     def _events(self) -> list[CalendarEvent]:
-        events = []
-        for g in self.coordinator.game_views():
-            if not g["start"]:
-                continue
-            sep = "vs" if g["is_home"] else "@"
-            summary = f"{self._entry.data['team_name']} {sep} {g['opponent_name']}"
-            if g["final"]:
-                summary += f" ({g['result']} {g['team_goals']}-{g['opponent_goals']})"
-            events.append(
-                CalendarEvent(
-                    start=g["start"],
-                    end=g["start"] + GAME_LENGTH,
-                    summary=summary,
-                    location=", ".join(
-                        x for x in (g["venue"], g["venue_location"]) if x
-                    )
-                    or None,
-                    description=g["notes"],
-                )
+        return [
+            CalendarEvent(
+                start=e["start"],
+                end=e["end"],
+                summary=e["summary"],
+                location=e["location"],
+                description=e["description"],
             )
-        return sorted(events, key=lambda e: e.start)
+            for e in calendar_events(
+                self.coordinator.game_views(),
+                self._entry.data[CONF_TEAM_NAME],
+                self._entry.data[CONF_TEAM_ID],
+            )
+        ]
 
     @property
     def event(self) -> CalendarEvent | None:

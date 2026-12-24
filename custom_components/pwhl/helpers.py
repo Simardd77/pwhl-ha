@@ -654,6 +654,50 @@ def schedule_view(
     return out
 
 
+GAME_LENGTH = timedelta(hours=3)
+
+
+def calendar_events(
+    views: list[dict[str, Any]], team_name: str, team_id: str = ""
+) -> list[dict[str, Any]]:
+    """Calendar events of a team, from its game views (see game_view).
+
+    A game lasts 3 hours: the feed gives no end time. The calendar entity and
+    the iCalendar feed both read this list, so they always show the same games.
+    """
+    events = []
+    for g in views:
+        if not g["start"]:
+            continue
+        sep = "vs" if g["is_home"] else "@"
+        summary = f"{team_name} {sep} {g['opponent_name']}"
+        if g["final"]:
+            summary += f" ({g['result']} {g['team_goals']}-{g['opponent_goals']})"
+        events.append(
+            {
+                "uid": f"{g['game_id']}-{team_id}" if team_id else g["game_id"],
+                "start": g["start"],
+                "end": g["start"] + GAME_LENGTH,
+                "summary": summary,
+                "location": ", ".join(x for x in (g["venue"], g["venue_location"]) if x)
+                or None,
+                "description": g["notes"],
+            }
+        )
+    return sorted(events, key=lambda e: e["start"])
+
+
+def new_feed_secret(length: int = 32) -> str:
+    """The secret in the address of the calendar feed, safe to put in a URL.
+
+    A calendar app cannot present a Home Assistant token, so the secret travels
+    in the address, which must be treated as a password.
+    """
+    from secrets import token_urlsafe
+
+    return token_urlsafe(length)
+
+
 def league_schedule_view(
     games: list[dict[str, Any]], teams: dict[str, dict[str, Any]]
 ) -> list[dict[str, Any]]:

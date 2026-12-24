@@ -83,3 +83,22 @@ def test_strip_clinch_prefix():
     )
     plain = h.strip_clinch({"team_code": "SJ", "name": "San Jose Sea Lions"})
     assert plain["team_code"] == "SJ" and "clinch" not in plain
+
+
+def test_calendar_events_have_a_stable_unique_id_and_the_same_titles():
+    views = [
+        h.game_view(_game(game_id="1"), "3"),
+        h.game_view(
+            _game(game_id="2", GameDateISO8601="2026-12-12T19:00:00-05:00"), "3"
+        ),
+    ]
+    events = h.calendar_events(views, "Montréal Victoire", "3")
+    assert [e["uid"] for e in events] == ["1-3", "2-3"]
+    assert events[0]["end"] - events[0]["start"] == h.GAME_LENGTH
+    assert events[0]["summary"].startswith("Montréal Victoire @ Minnesota Frost")
+
+
+def test_feed_secrets_are_long_and_different():
+    a, b = h.new_feed_secret(), h.new_feed_secret()
+    assert a != b and len(a) >= 40
+    assert all(c.isalnum() or c in "-_" for c in a)
