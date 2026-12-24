@@ -9,6 +9,7 @@ name: CI
 # it never publishes anything.
 #
 #   pull request to main     -> validation only
+#   weekly schedule          -> validation only (catches new HACS/Hassfest rules)
 #   push to main (a merge)   -> validation, then the stable release
 #                               "<manifest>" if its tag does not exist yet
 #   manual run (main)        -> same, and fails if the tag already exists
@@ -31,37 +32,50 @@ name: CI
 # The version also lives in const.py (VERSION, used in the URL that loads the
 # cards). Raise both: tests/test_consistency.py fails if they differ.
 #
-# Commit subjects starting with feat, fix, docs, ci, chore, refactor, style,
-# perf or test are sorted into sections of the release notes. The emoji of the
+# Commit subjects starting with feat, fix, docs, ci, build, chore, refactor,
+# style, perf or test are sorted into sections of the release notes. The emoji of the
 # section headings are added here: do not write one in a commit message, the
-# line is classified by its first characters.
+# line is classified by its first characters. "bump:" (cz bump) is left out.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "0 9 * * 1" # Monday, 09:00 UTC
   workflow_dispatch:
 
-# One run at a time per branch. Cancelling in flight is off: interrupting a
-# publication halfway would leave a tag without a release.
+# Read-only by default; the release job asks for more.
+permissions:
+  contents: read
+
+# One run at a time per branch. Only outdated pull request runs are cancelled:
+# interrupting a publication halfway would leave a tag without a release.
+# Scheduled runs have their own group so they never displace a pending push.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'schedule' || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
     name: Validate
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.14"
+          cache: pip
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+      - name: Lint the workflows
+        # actionlint also runs ShellCheck (preinstalled on the runner) on the
+        # "run" scripts.
+        run: actionlint
       - name: Lint with flake8
         run: |
           flake8 custom_components/ tests/ --count --select=E9,F63,F7,F82 --show-source --statistics
@@ -73,9 +87,9 @@ jobs:
         # one of them would only show up in the browser.
         run: |
           set -euo pipefail
-          for f in $(find custom_components/pwhl/www -name '*.js'); do
+          while IFS= read -r f; do
             node --check --input-type=module < "$f" || { echo "::error file=$f::JavaScript syntax error"; exit 1; }
-          done
+          done < <(find custom_components/pwhl/www -name '*.js')
       - name: Run tests
         run: |
           pytest tests/ -v
@@ -85,8 +99,9 @@ jobs:
   hacs:
     name: HACS Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: HACS validation
         uses: hacs/action@main
         with:
@@ -95,19 +110,22 @@ jobs:
   hassfest:
     name: Hassfest
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Hassfest validation
         uses: home-assistant/actions/hassfest@master
 
   release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Publishing waits for the three checks. That is the whole point of having
     # everything in this file.
     needs: [validate, hacs, hassfest]
-    # A pull request never publishes. A push to main (a merge) or a manual run
-    # does, unless the tag of the manifest version already exists.
+    # A pull request or a scheduled run never publishes. A push to main (a
+    # merge) or a manual run does, unless the tag of the manifest version
+    # already exists.
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     permissions:
       contents: write
@@ -116,7 +134,7 @@ jobs:
       group: ci-release
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Determine version
@@ -126,7 +144,7 @@ jobs:
           MANIFEST="custom_components/pwhl/manifest.json"
           VERSION=$(python3 -c \
             "import json; print(json.load(open('${MANIFEST}'))['version'])")
-          if ! printf '%s' "${VERSION}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::The manifest version must be X.Y.Z, read: ${VERSION}"
             exit 1
           fi
@@ -148,10 +166,12 @@ jobs:
                  "running the release."
             exit 1
           fi
-          PREV=$(git tag --list 'v*' --sort=-version:refname | head -1 || true)
-          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "TAG_NAME=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "PREV_TAG=${PREV}" >> "$GITHUB_OUTPUT"
+          PREV=$(git tag --list 'v*' --sort=-version:refname | sed -n '1p')
+          {
+            echo "VERSION=${VERSION}"
+            echo "TAG_NAME=${TAG}"
+            echo "PREV_TAG=${PREV}"
+          } >> "$GITHUB_OUTPUT"
           echo "Version to publish: ${VERSION} (previous: ${PREV:-none})"
       - name: Build release archives
         if: steps.version.outputs.SKIP != 'true'
@@ -176,7 +196,8 @@ jobs:
             LICENSE \
             -x '*__pycache__*' -x '*.pyc'
           echo "Content of the HACS archive:"
-          unzip -l dist/pwhl.zip | head -30
+          # sed reads the whole list: head would close the pipe early.
+          unzip -l dist/pwhl.zip | sed -n '1,30p'
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
       - name: Generate changelog
@@ -185,11 +206,12 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${PREV_TAG}" ]]; then
-            COMMITS=$(git log --pretty=format:"%s" | head -30)
+            COMMITS=$(git log -30 --pretty=format:"%s")
           else
             COMMITS=$(git log "${PREV_TAG}..HEAD" --pretty=format:"%s")
           fi
           FEATS="" FIXES="" CI="" DOCS="" CHORES="" OTHER=""
+          NL=$'\n'
           while IFS= read -r line; do
             [[ -z "${line}" ]] && continue
             # Noise left out of the public changelog: the merge commits GitHub
@@ -197,27 +219,27 @@ jobs:
             # which is release plumbing of no interest to the user.
             case "${line}" in
               "Merge pull request "*|"Merge branch "*) continue ;;
-              chore:*bump*|chore:*version*) continue ;;
+              chore:*bump*|chore:*version*|bump:*) continue ;;
             esac
             case "${line}" in
-              feat*) FEATS="${FEATS}- ${line}\n" ;;
-              fix*)  FIXES="${FIXES}- ${line}\n" ;;
-              ci*)   CI="${CI}- ${line}\n" ;;
-              docs*) DOCS="${DOCS}- ${line}\n" ;;
-              chore*|refactor*|style*|perf*|test*) CHORES="${CHORES}- ${line}\n" ;;
-              *)     OTHER="${OTHER}- ${line}\n" ;;
+              feat*) FEATS+="- ${line}${NL}" ;;
+              fix*)  FIXES+="- ${line}${NL}" ;;
+              ci*)   CI+="- ${line}${NL}" ;;
+              docs*) DOCS+="- ${line}${NL}" ;;
+              chore*|build*|refactor*|style*|perf*|test*) CHORES+="- ${line}${NL}" ;;
+              *)     OTHER+="- ${line}${NL}" ;;
             esac
           done <<< "${COMMITS}"
           LOG=""
-          [[ -n "${FEATS}" ]]  && LOG="${LOG}## 🚀 New features\n${FEATS}\n"
-          [[ -n "${FIXES}" ]]  && LOG="${LOG}## 🐛 Fixes\n${FIXES}\n"
-          [[ -n "${DOCS}" ]]   && LOG="${LOG}## 📝 Documentation\n${DOCS}\n"
-          [[ -n "${CI}" ]]     && LOG="${LOG}## 📦 Continuous integration\n${CI}\n"
-          [[ -n "${CHORES}" ]] && LOG="${LOG}## 🧹 Maintenance\n${CHORES}\n"
-          [[ -n "${OTHER}" ]]  && LOG="${LOG}## 📌 Other\n${OTHER}\n"
+          [[ -n "${FEATS}" ]]  && LOG+="## 🚀 New features${NL}${FEATS}${NL}"
+          [[ -n "${FIXES}" ]]  && LOG+="## 🐛 Fixes${NL}${FIXES}${NL}"
+          [[ -n "${DOCS}" ]]   && LOG+="## 📝 Documentation${NL}${DOCS}${NL}"
+          [[ -n "${CI}" ]]     && LOG+="## 📦 Continuous integration${NL}${CI}${NL}"
+          [[ -n "${CHORES}" ]] && LOG+="## 🧹 Maintenance${NL}${CHORES}${NL}"
+          [[ -n "${OTHER}" ]]  && LOG+="## 📌 Other${NL}${OTHER}${NL}"
           {
             echo "CHANGELOG<<CHANGELOG_EOF"
-            echo -e "${LOG}"
+            printf '%s\n' "${LOG}"
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
           # Comparison link: the real range, not a truncated URL.
@@ -235,7 +257,8 @@ jobs:
           SERVER: ${{ github.server_url }}
       - name: Create GitHub Release
         if: steps.version.outputs.SKIP != 'true'
-        uses: softprops/action-gh-release@v3
+        # Third-party action holding a write token: pinned to a commit.
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ steps.version.outputs.TAG_NAME }}
           target_commitish: ${{ github.sha }}
