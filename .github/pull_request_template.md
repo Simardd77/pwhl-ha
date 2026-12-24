@@ -14,14 +14,15 @@ PR TITLE
 
 COMMIT MESSAGES
   The release notes are generated from the commit messages. The
-  "Merge pull request #N" merges and "chore: bump version to X" are left out.
+  "Merge pull request #N" merges, "chore: bump version to X" and "bump: ..."
+  commits are left out.
   So EVERY commit of the PR appears in the release notes, as written.
   The prefix classifies the commit into a section:
     feat:                                              🚀 New features
     fix:                                               🐛 Fixes
     docs:                                              📝 Documentation
     ci:                                                📦 Continuous integration
-    chore: refactor: style: perf: test:                🧹 Maintenance
+    chore: build: refactor: style: perf: test:         🧹 Maintenance
     (any other prefix)                                 📌 Other
   Write the description in English. Do not write an emoji in the message: the
   emoji above are added by the CI to the section headings. The CI reads the

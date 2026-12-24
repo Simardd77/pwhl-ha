@@ -23,7 +23,7 @@ feat: add a league leaders card
 fix: stop the clock from freezing on a null payload
 ```
 
-The prefixes are `feat`, `fix`, `docs`, `ci`, `chore`, `refactor`, `style`, `perf` and `test`. A subject without a prefix lands in "Other". Add a body that says what changed and why.
+The prefixes are `feat`, `fix`, `docs`, `ci`, `build`, `chore`, `refactor`, `style`, `perf` and `test`. Dependabot uses `ci(deps)` and `build(deps)`. Commits that start with `bump:` are left out of the release notes. A subject without a prefix lands in "Other". Add a body that says what changed and why.
 
 ## Setup and tests
 
