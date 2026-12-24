@@ -15,6 +15,6 @@ pytest
 # flake8 can change its rules and break the build without a single line of the
 # project moving. Updating these versions is then an explicit choice, made in
 # a dedicated PR.
-black==26.10.1
+black==26.12.0
 flake8==7.4.1
 actionlint-py==1.7.12.25
