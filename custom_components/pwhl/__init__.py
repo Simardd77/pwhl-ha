@@ -18,6 +18,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .api import PWHLApi, PWHLApiError
 from .const import (
+    CONF_FEED_SECRET,
     CONF_LIVE_INTERVAL,
     DEFAULT_LIVE_INTERVAL,
     DOMAIN,
@@ -25,6 +26,8 @@ from .const import (
     VERSION,
 )
 from .coordinator import PWHLDataCoordinator, PWHLLiveCoordinator
+from .helpers import new_feed_secret
+from .http import PWHLIcsView
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.EVENT]
 
@@ -61,6 +64,7 @@ class PWHLStaticView(HomeAssistantView):
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the PWHL cards and load them in every dashboard."""
     hass.http.register_view(PWHLStaticView())
+    hass.http.register_view(PWHLIcsView(hass))
     add_extra_js_url(hass, f"{FRONTEND_URL}/pwhl-cards.js?v={VERSION}")
     return True
 
@@ -75,6 +79,12 @@ type PWHLConfigEntry = ConfigEntry[PWHLRuntimeData]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: PWHLConfigEntry) -> bool:
+    if not entry.data.get(CONF_FEED_SECRET):
+        # An entry made before the calendar feed existed gets its secret now.
+        # This runs before the update listener is added, so it reloads nothing.
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_FEED_SECRET: new_feed_secret()}
+        )
     api = PWHLApi(async_get_clientsession(hass))
     try:
         season_id, teams = await api.teams()

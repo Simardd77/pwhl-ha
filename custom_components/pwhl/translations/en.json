@@ -18,8 +18,10 @@
     "step": {
       "init": {
         "title": "PWHL options",
+        "description": "**Calendar feed.** Subscribe your phone or your calendar to this address to see the games of the team in its calendar app.\n\n**{url}**\n\nOn an iPhone: Settings > Apps > Calendar > Accounts > Add Account > Other > Add Subscribed Calendar. In Google Calendar: Other calendars > + > From URL.\n\nThis address works as a password: anyone who has it can read the calendar, read-only. Renew the secret if you shared it by mistake: the existing subscriptions then stop working.",
         "data": {
-          "live_interval": "Live refresh interval (seconds)"
+          "live_interval": "Live refresh interval (seconds)",
+          "rotate_secret": "Renew the secret of the calendar feed"
         },
         "data_description": {
           "live_interval": "Used only while a game is in progress."

@@ -18,8 +18,10 @@
     "step": {
       "init": {
         "title": "Options LPHF",
+        "description": "**Flux de calendrier.** Abonnez votre téléphone ou votre agenda à cette adresse pour voir les matchs de l'équipe dans son application Agenda.\n\n**{url}**\n\nSur iPhone : Réglages > Apps > Calendrier > Comptes > Ajouter un compte > Autre > Ajouter un calendrier avec abonnement. Dans Google Agenda : Autres agendas > + > À partir de l'URL.\n\nCette adresse tient lieu de mot de passe : toute personne qui la possède peut consulter le calendrier, en lecture seule. Renouvelez le secret si vous l'avez partagée par erreur : les abonnements existants cesseront alors de fonctionner.",
         "data": {
-          "live_interval": "Intervalle de rafraîchissement en direct (secondes)"
+          "live_interval": "Intervalle de rafraîchissement en direct (secondes)",
+          "rotate_secret": "Renouveler le secret du flux de calendrier"
         },
         "data_description": {
           "live_interval": "Utilisé seulement pendant un match."
