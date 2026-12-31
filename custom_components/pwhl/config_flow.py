@@ -13,6 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -71,7 +72,9 @@ class PWHLConfigFlow(ConfigFlow, domain=DOMAIN):
         ]
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema(
+            # Home Assistant installs probatio under the name "voluptuous" at
+            # runtime; mypy still sees the real voluptuous classes.
+            data_schema=vol.Schema(  # type: ignore[arg-type]
                 {
                     vol.Required(CONF_TEAM_ID): SelectSelector(
                         SelectSelectorConfig(options=options)
@@ -106,11 +109,15 @@ class PWHLOptionsFlow(OptionsFlow):
             )
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(
+            data_schema=vol.Schema(  # type: ignore[arg-type]
                 {
                     vol.Required(CONF_LIVE_INTERVAL, default=current): NumberSelector(
                         NumberSelectorConfig(
-                            min=5, max=120, step=1, unit_of_measurement="s", mode="box"
+                            min=5,
+                            max=120,
+                            step=1,
+                            unit_of_measurement="s",
+                            mode=NumberSelectorMode.BOX,
                         )
                     ),
                     vol.Optional("rotate_secret", default=False): cv.boolean,

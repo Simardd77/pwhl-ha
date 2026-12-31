@@ -11,6 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from . import PWHLConfigEntry
 from .const import CONF_TEAM_ID, CONF_TEAM_NAME
+from .coordinator import PWHLDataCoordinator
 from .entity import PWHLEntity
 from .helpers import calendar_events
 
@@ -22,7 +23,12 @@ async def async_setup_entry(
 
 
 class PWHLCalendar(PWHLEntity, CalendarEntity):
-    def __init__(self, coordinator, entry) -> None:
+    # Narrows the type declared by CoordinatorEntity so mypy knows `game_views`.
+    coordinator: PWHLDataCoordinator
+
+    def __init__(
+        self, coordinator: PWHLDataCoordinator, entry: PWHLConfigEntry
+    ) -> None:
         super().__init__(coordinator, entry, "schedule")
 
     def _events(self) -> list[CalendarEvent]:

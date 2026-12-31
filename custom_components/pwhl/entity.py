@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
@@ -12,12 +14,12 @@ from .const import CONF_TEAM_ID, CONF_TEAM_NAME, DOMAIN
 from . import PWHLConfigEntry
 
 
-class PWHLEntity(CoordinatorEntity):
+class PWHLEntity(CoordinatorEntity[Any]):
     _attr_has_entity_name = True
 
     def __init__(
         self,
-        coordinator: DataUpdateCoordinator,
+        coordinator: DataUpdateCoordinator[Any],
         entry: PWHLConfigEntry,
         key: str,
     ) -> None:

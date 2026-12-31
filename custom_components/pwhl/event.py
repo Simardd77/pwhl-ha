@@ -8,6 +8,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PWHLConfigEntry
 from .const import EVENT_TYPES
+from .coordinator import PWHLLiveCoordinator
 from .entity import PWHLEntity
 
 
@@ -19,8 +20,12 @@ async def async_setup_entry(
 
 class PWHLGameEvents(PWHLEntity, EventEntity):
     _attr_event_types = EVENT_TYPES
+    # Narrows the type declared by CoordinatorEntity so mypy knows `new_events`.
+    coordinator: PWHLLiveCoordinator
 
-    def __init__(self, coordinator, entry) -> None:
+    def __init__(
+        self, coordinator: PWHLLiveCoordinator, entry: PWHLConfigEntry
+    ) -> None:
         super().__init__(coordinator, entry, "game_events")
 
     @callback

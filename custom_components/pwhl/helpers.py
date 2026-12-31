@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 _CLINCH = re.compile(r"^([a-z])\s*-\s*(.+)$", re.IGNORECASE)
 
@@ -47,6 +47,11 @@ def game_start(game: dict[str, Any]) -> datetime | None:
         return datetime.fromisoformat(raw)
     except ValueError:
         return None
+
+
+def _start_of(game: dict[str, Any]) -> datetime:
+    """Start of a game already known to have one (callers filter on it first)."""
+    return cast(datetime, game_start(game))
 
 
 def in_game_window(
@@ -130,7 +135,9 @@ def split_games(
     )
 
 
-def standing_for(rows: list[dict[str, Any]], team_code: str) -> dict[str, Any] | None:
+def standing_for(
+    rows: list[dict[str, Any]], team_code: str | None
+) -> dict[str, Any] | None:
     for row in rows:
         if row.get("team_code") == team_code:
             data = dict(row)
@@ -405,16 +412,16 @@ def build_game(
     unofficial = False
     if live and live_id in by_id and live["started"] and not live["ended"]:
         state, raw, summary = "IN", by_id[live_id], live["summary"]
-    elif live and live["ended"] and live_recent:
+    elif live and live_id is not None and live["ended"] and live_recent:
         # Over, officially or not: do not wait for the schedule to say so.
         state, raw, summary = "POST", by_id[live_id], live["summary"]
         unofficial = live["unofficial"]
     elif current:
         raw = current
         state = "IN"
-        if live_id == str(current.get("game_id")):
+        if live and live_id == str(current.get("game_id")):
             summary = live["summary"]
-    elif last and game_start(last) and now - game_start(last) < post_window:
+    elif last and (last_start := game_start(last)) and now - last_start < post_window:
         state, raw = "POST", last
         if last_summary and str(last_summary.get("id")) == str(last.get("game_id")):
             summary = last_summary["summary"]
@@ -578,7 +585,7 @@ def build_game(
     # Season series and recent form
     opp_id = view["opponent_id"]
     finals = [g for g in games if is_final(g) and game_start(g)]
-    finals.sort(key=game_start)
+    finals.sort(key=_start_of)
     series = [
         game_view(g, team_id)
         for g in finals
@@ -628,7 +635,7 @@ def schedule_view(
 ) -> list[dict[str, Any]]:
     """Compact schedule for the schedule card."""
     out = []
-    for g in sorted((g for g in games if game_start(g)), key=game_start):
+    for g in sorted((g for g in games if game_start(g)), key=_start_of):
         v = game_view(g, team_id)
         opp = teams.get(v["opponent_id"], {})
         out.append(
@@ -715,11 +722,11 @@ def league_schedule_view(
         }
 
     out = []
-    for g in sorted((g for g in games if game_start(g)), key=game_start):
+    for g in sorted((g for g in games if game_start(g)), key=_start_of):
         out.append(
             {
                 "game_id": str(g.get("game_id") or g.get("id")),
-                "date": game_start(g).isoformat(),
+                "date": _start_of(g).isoformat(),
                 "home": side(g, "home", "home_goal_count"),
                 "away": side(g, "visiting", "visiting_goal_count"),
                 "final": is_final(g),

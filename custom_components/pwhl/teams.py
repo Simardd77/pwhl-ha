@@ -23,5 +23,5 @@ TEAM_COLORS: dict[str, list[str]] = {
 DEFAULT_COLORS = ["#320a8a", "#8a8a8a"]  # PWHL violet
 
 
-def colors_for(team_id: str | int) -> list[str]:
+def colors_for(team_id: str | int | None) -> list[str]:
     return TEAM_COLORS.get(str(team_id), DEFAULT_COLORS)
