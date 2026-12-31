@@ -146,9 +146,6 @@ jobs:
           fi
           pip install mypy
       - name: Type check against this Home Assistant version
-        # Informational for now: the first runs will show how many findings
-        # there are. Remove continue-on-error once the count is zero.
-        continue-on-error: true
         run: mypy custom_components/pwhl/ --ignore-missing-imports
       - name: Import check
         run: |
